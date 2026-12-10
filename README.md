@@ -18,7 +18,7 @@ I focused on **backend correctness, data integrity, security/authorization, and 
 - **Currency**: All amounts are in USD with at most 2 decimal places.
 - **Fee rounding**: 3% of the amount is rounded half-up to the nearest cent (e.g. `75.50` -> `2.265` -> `2.27`), with a minimum fee of `2.00`.
 - **Monthly totals (`db/queries.sql` query b)**: "This month" uses `Africa/Harare` (UTC+2) calendar month boundaries rather than the database server's timezone, and includes only `PENDING` and `PAID` transfers (excluding `FAILED` and `CANCELLED` where no money moved).
-- **Authentication & authorization**: The web UI signs in via `POST /auth/login` using a demo passcode (`DEMO_PASSCODE`, default `wiremit123`) and enforces customer ownership (`403` on cross-customer access). `AUTH_REQUIRED` defaults to `false` so the unauthenticated API contract in Task 3 works out of the box; set `AUTH_REQUIRED=true` in `.env` to require authentication (`401`) on all transfer and customer endpoints.
+- **Authentication & authorization**: The web UI signs in via `POST /auth/login` using the `DEMO_PASSCODE` configured in `.env` (copied from `.env.example`) and enforces customer ownership (`403` on cross-customer access). `AUTH_REQUIRED` defaults to `false` so the unauthenticated API contract in Task 3 works out of the box; set `AUTH_REQUIRED=true` in `.env` to require authentication (`401`) on all transfer and customer endpoints.
 
 ## Prerequisites
 
@@ -50,7 +50,7 @@ I focused on **backend correctness, data integrity, security/authorization, and 
    ```
 
    Expected response: `{"status":"ok"}`.
-   Open **http://localhost:3000/** in your browser to use the web app (sign in with any seeded customer email such as `thabelo.dumani@example.com` and demo passcode `wiremit123`).
+   Open **http://localhost:3000/** in your browser to use the web app (sign in with any seeded customer email from `db/seed.sql` and the `DEMO_PASSCODE` set in your `.env`).
 
 To stop and remove the containers (add `-v` to wipe the database volume and start completely fresh):
 
