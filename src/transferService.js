@@ -95,4 +95,25 @@ async function listCustomerTransfers(db, customerId, status) {
   return rows.map(toTransfer);
 }
 
-module.exports = { createTransfer, getTransfer, cancelTransfer, listCustomerTransfers };
+/** Lists a customer's saved recipients so the web UI can populate the recipient dropdown. */
+async function listCustomerRecipients(db, customerId) {
+  const customer = await db.query('SELECT id FROM customers WHERE id = $1', [customerId]);
+  if (customer.rowCount === 0) throw notFound(`Customer ${customerId} not found`);
+
+  const { rows } = await db.query(
+    `SELECT id, customer_id, full_name, phone, country_code
+     FROM recipients
+     WHERE customer_id = $1
+     ORDER BY id`,
+    [customerId],
+  );
+  return rows.map((r) => ({
+    id: Number(r.id),
+    customerId: Number(r.customer_id),
+    fullName: r.full_name,
+    phone: r.phone,
+    countryCode: r.country_code,
+  }));
+}
+
+module.exports = { createTransfer, getTransfer, cancelTransfer, listCustomerTransfers, listCustomerRecipients };
