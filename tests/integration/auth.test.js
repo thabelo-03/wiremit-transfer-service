@@ -125,4 +125,21 @@ describe('Customer authorization (ownership checks)', () => {
       .set('Authorization', `Bearer ${token}`);
     expect(listOther.status).toBe(403);
   });
+
+  test.each([
+    [1, 'thabelo.dumani@example.com'],
+    [2, 'rudo.chikwanha@example.com'],
+    [3, 'farai.ndlovu@example.com'],
+    [4, 'nyasha.mutasa@example.com'],
+  ])('every database user (id %i) can log in and only sees their own transfers', async (id, email) => {
+    const { token } = await loginAs(email);
+
+    const res = await request(app)
+      .get(`/customers/${id}/transfers`)
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.customerId).toBe(id);
+    expect(res.body.transfers.every((t) => t.customerId === id)).toBe(true);
+  });
 });

@@ -94,15 +94,31 @@ function updateQuotePreview() {
   els.quoteTotal.textContent = formatUsd(cents + feeCents);
 }
 
+function clearSessionData() {
+  state.customer = null;
+  state.recipients.clear();
+  state.statusFilter = '';
+  els.recipientSelect.textContent = '';
+  els.transfersBody.textContent = '';
+  els.amountInput.value = '';
+  updateQuotePreview();
+  hideAlert(els.transferFeedback);
+  hideAlert(els.listFeedback);
+  document.querySelectorAll('.filter-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.status === '');
+  });
+}
+
 function setSignedInUser(customer) {
-  state.customer = customer;
   if (!customer) {
+    clearSessionData();
     els.loginView.classList.remove('hidden');
     els.appView.classList.add('hidden');
     els.userBar.classList.add('hidden');
     return;
   }
 
+  state.customer = customer;
   els.userName.textContent = customer.fullName;
   els.userEmail.textContent = customer.email;
   els.loginView.classList.add('hidden');
@@ -139,8 +155,9 @@ async function loadRecipients() {
 
 function renderTransfers(transfers) {
   els.transfersBody.textContent = '';
+  const visible = transfers.filter((t) => t.customerId === state.customer.id);
 
-  if (transfers.length === 0) {
+  if (visible.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 8;
@@ -151,7 +168,7 @@ function renderTransfers(transfers) {
     return;
   }
 
-  for (const t of transfers) {
+  for (const t of visible) {
     const tr = document.createElement('tr');
 
     const idTd = document.createElement('td');
@@ -225,14 +242,6 @@ async function initSession() {
     setSignedInUser(null);
   }
 }
-
-document.querySelectorAll('.chip').forEach((chip) => {
-  chip.addEventListener('click', () => {
-    els.loginEmail.value = chip.dataset.email;
-    els.loginPasscode.value = 'wiremit123';
-    hideAlert(els.loginError);
-  });
-});
 
 els.loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
