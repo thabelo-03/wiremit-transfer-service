@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wiremit Transfers</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">W</span>
+        <div>
+          <h1>Wiremit Transfers</h1>
+          <p class="subtitle">USD Remittance Service</p>
+        </div>
+      </div>
+
+      <div id="user-bar" class="user-bar hidden">
+        <div class="user-info">
+          <span id="user-name" class="user-name"></span>
+          <span id="user-email" class="user-email"></span>
+        </div>
+        <button id="logout-btn" type="button" class="btn btn-secondary">Sign out</button>
+      </div>
+    </header>
+
+    <!-- Sign-in View -->
+    <main id="login-view" class="card login-card">
+      <h2>Sign in to your account</h2>
+      <p class="muted">Sessions are protected with signed <code>HttpOnly</code> cookies and customer-scoped authorization.</p>
+
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="login-email">Customer email</label>
+          <input id="login-email" type="email" autocomplete="username" placeholder="thabelo.dumani@example.com" required>
+        </div>
+
+        <div class="field">
+          <label for="login-passcode">Demo passcode</label>
+          <input id="login-passcode" type="password" autocomplete="current-password" placeholder="wiremit123" required>
+        </div>
+
+        <div id="login-error" class="alert alert-error hidden" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary btn-full">Sign in</button>
+      </form>
+
+      <div class="demo-accounts">
+        <p class="demo-label">Quick-fill demo customer (passcode: <code>wiremit123</code>)</p>
+        <div class="demo-chips">
+          <button type="button" class="chip" data-email="thabelo.dumani@example.com">Thabelo Dumani</button>
+          <button type="button" class="chip" data-email="rudo.chikwanha@example.com">Rudo Chikwanha</button>
+          <button type="button" class="chip" data-email="farai.ndlovu@example.com">Farai Ndlovu</button>
+          <button type="button" class="chip" data-email="nyasha.mutasa@example.com">Nyasha Mutasa</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Authenticated Dashboard -->
+    <main id="app-view" class="grid hidden">
+      <section class="card">
+        <h2>Send USD</h2>
+        <p class="muted">Send between USD 10.00 and USD 1,000.00 to one of your saved recipients.</p>
+
+        <form id="transfer-form" novalidate>
+          <div class="field">
+            <label for="recipient-select">Recipient</label>
+            <select id="recipient-select" required>
+              <option value="">Loading recipients...</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="amount-input">Amount (USD)</label>
+            <input id="amount-input" type="text" inputmode="decimal" placeholder="100.00" required>
+            <span id="amount-hint" class="field-hint">Min USD 10.00 · Max USD 1,000.00 · Max 2 decimals</span>
+          </div>
+
+          <div class="quote-box" aria-live="polite">
+            <div class="quote-row">
+              <span>Send amount</span>
+              <strong id="quote-amount">—</strong>
+            </div>
+            <div class="quote-row">
+              <span>Fee (3%, min USD 2.00)</span>
+              <strong id="quote-fee">—</strong>
+            </div>
+            <div class="quote-row quote-total">
+              <span>Total you pay</span>
+              <strong id="quote-total">—</strong>
+            </div>
+          </div>
+
+          <div id="transfer-feedback" class="alert hidden" role="status"></div>
+
+          <button id="send-btn" type="submit" class="btn btn-primary btn-full">Create transfer</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h2>Transfer History</h2>
+            <p class="muted">Newest first. Only <code>PENDING</code> transfers can be cancelled.</p>
+          </div>
+          <button id="refresh-btn" type="button" class="btn btn-secondary">Refresh</button>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="Filter transfers by status">
+          <button type="button" class="filter-btn active" data-status="">All</button>
+          <button type="button" class="filter-btn" data-status="PENDING">PENDING</button>
+          <button type="button" class="filter-btn" data-status="PAID">PAID</button>
+          <button type="button" class="filter-btn" data-status="FAILED">FAILED</button>
+          <button type="button" class="filter-btn" data-status="CANCELLED">CANCELLED</button>
+        </div>
+
+        <div id="list-feedback" class="alert hidden" role="alert"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Recipient</th>
+                <th>Amount</th>
+                <th>Fee</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="transfers-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
