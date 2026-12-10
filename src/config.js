@@ -11,6 +11,12 @@ const config = {
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
   },
+  auth: {
+    secret: process.env.AUTH_SECRET || 'dev-only-change-in-production',
+    required: process.env.AUTH_REQUIRED === 'true',
+    demoPasscode: process.env.DEMO_PASSCODE || 'wiremit123',
+    tokenTtlSeconds: Number(process.env.AUTH_TTL_SECONDS) || 3600,
+  },
 };
 
 module.exports = config;

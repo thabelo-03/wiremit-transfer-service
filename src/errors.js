@@ -8,6 +8,7 @@ class HttpError extends Error {
 }
 
 const badRequest = (message, details) => new HttpError(400, message, details);
+const forbidden = (message) => new HttpError(403, message);
 const notFound = (message) => new HttpError(404, message);
 const conflict = (message) => new HttpError(409, message);
 
@@ -28,4 +29,4 @@ function errorHandler(err, req, res, next) {
   return res.status(500).json({ error: 'Internal server error' });
 }
 
-module.exports = { HttpError, badRequest, notFound, conflict, errorHandler };
+module.exports = { HttpError, badRequest, forbidden, notFound, conflict, errorHandler };
