@@ -79,4 +79,20 @@ async function cancelTransfer(db, id) {
   );
 }
 
-module.exports = { createTransfer, getTransfer, cancelTransfer };
+/** A customer's transfers, newest first, optionally filtered by status. */
+async function listCustomerTransfers(db, customerId, status) {
+  const customer = await db.query('SELECT id FROM customers WHERE id = $1', [customerId]);
+  if (customer.rowCount === 0) throw notFound(`Customer ${customerId} not found`);
+
+  const { rows } = await db.query(
+    `SELECT ${COLUMNS}
+     FROM transfers
+     WHERE customer_id = $1
+       AND ($2::text IS NULL OR status = $2)
+     ORDER BY created_at DESC, id DESC`,
+    [customerId, status],
+  );
+  return rows.map(toTransfer);
+}
+
+module.exports = { createTransfer, getTransfer, cancelTransfer, listCustomerTransfers };

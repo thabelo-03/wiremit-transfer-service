@@ -1,6 +1,7 @@
 const express = require('express');
 const healthRouter = require('./routes/health');
 const transfersRouter = require('./routes/transfers');
+const customersRouter = require('./routes/customers');
 const { errorHandler } = require('./errors');
 
 /**
@@ -13,6 +14,7 @@ function createApp({ db }) {
 
   app.use(healthRouter(db));
   app.use(transfersRouter(db));
+  app.use(customersRouter(db));
 
   app.use((req, res) => {
     res.status(404).json({ error: `Route ${req.method} ${req.path} not found` });
