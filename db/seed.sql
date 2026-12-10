@@ -7,14 +7,14 @@
 -- have something to show, whenever the data is loaded.
 
 INSERT INTO customers (full_name, email, phone) VALUES
-    ('Tendai Moyo',     'tendai.moyo@example.com',     '+263771000001'),  -- id 1
+    ('Thabelo Dumani',     'thabelo.dumani@example.com',     '+263771000001'),  -- id 1
     ('Rudo Chikwanha',  'rudo.chikwanha@example.com',  '+263771000002'),  -- id 2
     ('Farai Ndlovu',    'farai.ndlovu@example.com',    '+263771000003'),  -- id 3
     ('Nyasha Mutasa',   'nyasha.mutasa@example.com',   '+263771000004');  -- id 4, never sends
 
 INSERT INTO recipients (customer_id, full_name, phone, country_code) VALUES
     (1, 'Chipo Moyo',         '+263772000001', 'ZW'),  -- id 1
-    (1, 'Tatenda Moyo',       '+263772000002', 'ZW'),  -- id 2
+    (1, 'Thabelo Dumani',       '+263772000002', 'ZW'),  -- id 2
     (2, 'Blessing Chikwanha', '+27820000003',  'ZA'),  -- id 3
     (3, 'Kudzai Ndlovu',      '+263772000004', 'ZW'),  -- id 4
     (4, 'Simba Mutasa',       '+263772000005', 'ZW');  -- id 5
