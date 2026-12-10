@@ -1,0 +1,45 @@
+# Starts PostgreSQL and the API with one command:
+#   cp .env.example .env
+#   docker compose up --build
+#
+# Settings come from .env (docker compose reads it automatically).
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-wiremit}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (copy .env.example)}
+      POSTGRES_DB: ${DB_NAME:-wiremit}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      # Scripts in this folder run once, in name order, when the volume is empty.
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      DB_HOST: db # the compose service name
+      DB_PORT: 5432 # port inside the compose network
+      DB_USER: ${DB_USER:-wiremit}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (copy .env.example)}
+      DB_NAME: ${DB_NAME:-wiremit}
+    ports:
+      - "${PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
