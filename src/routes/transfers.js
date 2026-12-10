@@ -18,6 +18,12 @@ function transfersRouter(db) {
     res.json(await transfers.getTransfer(db, id));
   });
 
+  // Cancel a PENDING transfer (409 if it is in any other state).
+  router.patch('/transfers/:id/cancel', async (req, res) => {
+    const id = parseIdParam(req.params.id);
+    res.json(await transfers.cancelTransfer(db, id));
+  });
+
   return router;
 }
 

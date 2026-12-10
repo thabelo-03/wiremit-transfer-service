@@ -3,7 +3,7 @@
 
 const { calculateFeeCents } = require('./fee');
 const { formatCents } = require('./money');
-const { badRequest, notFound } = require('./errors');
+const { badRequest, notFound, conflict } = require('./errors');
 
 const COLUMNS = 'id, customer_id, recipient_id, amount, fee, total, status, created_at, updated_at';
 
@@ -57,4 +57,26 @@ async function getTransfer(db, id) {
   return toTransfer(rows[0]);
 }
 
-module.exports = { createTransfer, getTransfer };
+/**
+ * Cancels a PENDING transfer. The status check and the update happen in one
+ * statement, so two simultaneous requests (or a cancel racing a payment)
+ * can never both succeed.
+ */
+async function cancelTransfer(db, id) {
+  const { rows } = await db.query(
+    `UPDATE transfers
+     SET status = 'CANCELLED', updated_at = now()
+     WHERE id = $1 AND status = 'PENDING'
+     RETURNING ${COLUMNS}`,
+    [id],
+  );
+  if (rows.length > 0) return toTransfer(rows[0]);
+
+  // Nothing was updated: either the transfer doesn't exist or it isn't PENDING.
+  const existing = await getTransfer(db, id); // throws 404 if missing
+  throw conflict(
+    `Transfer ${id} is ${existing.status} and cannot be cancelled. Only PENDING transfers can be cancelled.`,
+  );
+}
+
+module.exports = { createTransfer, getTransfer, cancelTransfer };
