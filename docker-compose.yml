@@ -35,6 +35,9 @@ services:
       DB_USER: ${DB_USER:-wiremit}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (copy .env.example)}
       DB_NAME: ${DB_NAME:-wiremit}
+      AUTH_REQUIRED: ${AUTH_REQUIRED:-false}
+      AUTH_SECRET: ${AUTH_SECRET:-dev-only-change-in-production}
+      DEMO_PASSCODE: ${DEMO_PASSCODE:-wiremit123}
     ports:
       - "${PORT:-3000}:3000"
     depends_on:

@@ -4,19 +4,21 @@ First version of Wiremit's USD transfers service. Customers send money in USD (b
 
 ## Where I focused and why
 
-I focused on **backend correctness, data integrity, and a reproducible Docker/CI setup**:
+I focused on **backend correctness, data integrity, security/authorization, and a reproducible Docker/CI setup**, paired with a **clean web UI**:
 
 - **Exact money arithmetic**: All fee and total calculations run in integer cents (`src/money.js`, `src/fee.js`) and are stored in PostgreSQL as `NUMERIC(12, 2)`, avoiding floating-point drift.
 - **Database-enforced invariants**: `db/schema.sql` uses a composite foreign key `(customer_id, recipient_id)` so the database itself guarantees a recipient belongs to the sending customer, plus `CHECK` constraints for status values, amount bounds, and `total = amount + fee`.
 - **Safe concurrency**: `PATCH /transfers/:id/cancel` uses a single atomic `UPDATE ... WHERE id = $1 AND status = 'PENDING'`, tested with concurrent requests so two simultaneous cancels cannot both succeed.
-- **Real integration tests**: Tests run against a real PostgreSQL database (reset from `schema.sql` and `seed.sql` on every run) as well as unit tests for fee logic and health checks, wired into GitHub Actions alongside a full Docker Compose smoke test.
+- **Security & authorization**: Signed HMAC-SHA256 session tokens (`HttpOnly; SameSite=Strict` cookies and `Bearer` headers), customer-scoped ownership checks (`403 Forbidden` if a signed-in customer accesses another customer's transfers or recipients), login rate limiting, and strict security headers (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`).
+- **Web UI (`public/`)**: A lightweight single-page app served at `http://localhost:3000/` with sign-in, live fee calculation, input validation, status filtering, and transfer cancellation.
+- **Real integration tests**: Tests run against a real PostgreSQL database (reset from `schema.sql` and `seed.sql` on every run) as well as unit tests for fee logic, auth tokens, and health checks, wired into GitHub Actions alongside a full Docker Compose smoke test.
 
 ## Assumptions
 
 - **Currency**: All amounts are in USD with at most 2 decimal places.
 - **Fee rounding**: 3% of the amount is rounded half-up to the nearest cent (e.g. `75.50` -> `2.265` -> `2.27`), with a minimum fee of `2.00`.
 - **Monthly totals (`db/queries.sql` query b)**: "This month" uses `Africa/Harare` (UTC+2) calendar month boundaries rather than the database server's timezone, and includes only `PENDING` and `PAID` transfers (excluding `FAILED` and `CANCELLED` where no money moved).
-- **Authentication**: Out of scope for v1; `customerId` is passed in the request body/path as specified.
+- **Authentication & authorization**: The web UI signs in via `POST /auth/login` using a demo passcode (`DEMO_PASSCODE`, default `wiremit123`) and enforces customer ownership (`403` on cross-customer access). `AUTH_REQUIRED` defaults to `false` so the unauthenticated API contract in Task 3 works out of the box; set `AUTH_REQUIRED=true` in `.env` to require authentication (`401`) on all transfer and customer endpoints.
 
 ## Prerequisites
 
@@ -41,13 +43,14 @@ I focused on **backend correctness, data integrity, and a reproducible Docker/CI
 
    On first start, PostgreSQL automatically loads `db/schema.sql` and `db/seed.sql`.
 
-3. Verify the service is healthy:
+3. Verify the service is healthy and open the web UI:
 
    ```bash
    curl http://localhost:3000/health
    ```
 
    Expected response: `{"status":"ok"}`.
+   Open **http://localhost:3000/** in your browser to use the web app (sign in with any seeded customer email such as `thabelo.dumani@example.com` and demo passcode `wiremit123`).
 
 To stop and remove the containers (add `-v` to wipe the database volume and start completely fresh):
 
@@ -78,10 +81,14 @@ npm run test:integration
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/health` | Returns `{"status":"ok"}` or `503` if PostgreSQL is unreachable |
+| `POST` | `/auth/login` | Signs in a customer and sets an `HttpOnly; SameSite=Strict` session cookie + token |
+| `POST` | `/auth/logout` | Clears the session cookie |
+| `GET` | `/auth/me` | Returns the currently signed-in customer (`401` if not signed in) |
 | `POST` | `/transfers` | Creates a `PENDING` transfer (`201`) or `400` on invalid input |
 | `GET` | `/transfers/:id` | Returns a single transfer (`200`) or `404` |
 | `PATCH` | `/transfers/:id/cancel` | Cancels a `PENDING` transfer (`200`), or `409` if not `PENDING` |
 | `GET` | `/customers/:id/transfers` | Lists a customer's transfers newest first; optional `?status=` filter |
+| `GET` | `/customers/:id/recipients` | Lists a customer's saved recipients (used by the web UI) |
 
 ### Quick walkthrough
 
@@ -143,7 +150,7 @@ docker compose exec -T db psql -U wiremit -d wiremit < db/queries.sql
 ## What I would do next
 
 1. **Idempotency keys** on `POST /transfers` so client retries after a network timeout cannot create duplicate transfers.
-2. **Authentication & authorization** (JWT or session tokens) so customers can only view and cancel their own transfers.
+2. **Per-user password hashing & MFA** (e.g. `argon2id` password hashes in `customers` and `AUTH_REQUIRED=true` by default) to replace the demo passcode used for local review.
 3. **Database migrations** (e.g. `node-pg-migrate`) instead of relying on `docker-entrypoint-initdb.d` for schema changes after initial deployment.
 4. **Pagination** (`limit` / cursor) on `GET /customers/:id/transfers` as transfer history grows.
 5. **Structured JSON logging & request IDs** for tracing requests in production.
